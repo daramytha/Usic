@@ -13,13 +13,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,12 +25,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
 import com.usic.app.core.components.GlassCard
 import com.usic.app.core.theme.UsicPurple
 import com.usic.app.data.model.Track
 import com.usic.app.domain.repository.MusicRepository
-import com.usic.app.feature.home.HomeViewModel
+import com.usic.app.player.PlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,8 +44,9 @@ import javax.inject.Inject
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val repository: MusicRepository,
-    private val playerController: com.usic.app.player.PlayerController
-) : HiltViewModelBase() {
+    private val playerController: PlayerController
+) : ViewModel() { // <-- Diperbaiki: Mewarisi ViewModel langsung
+
     private val _query = MutableStateFlow("")
     val results: StateFlow<List<Track>> = _query
         .flatMapLatest { q ->
@@ -61,9 +58,6 @@ class SearchViewModel @Inject constructor(
     fun onQueryChange(q: String) { _query.value = q }
     fun play(track: Track) = playerController.play(track)
 }
-
-// Base untuk akses viewModelScope tanpa boilerplate
-abstract class HiltViewModelBase : androidx.lifecycle.ViewModel()
 
 @Composable
 fun SearchScreen(
