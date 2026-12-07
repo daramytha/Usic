@@ -24,8 +24,11 @@ class HomeViewModel @Inject constructor(
 
     fun scanDevice() = viewModelScope.launch { repository.scanDevice() }
 
+    // 🔥 UBAH FUNGSI INI: Kirim semua daftar lagu dan posisi lagu yang diklik
     fun play(track: Track) = viewModelScope.launch {
         repository.updateLastPlayed(track.id)
-        playerController.play(track)
+        val currentList = tracks.value
+        val startIndex = currentList.indexOf(track).coerceAtLeast(0)
+        playerController.playPlaylist(currentList, startIndex)
     }
 }
