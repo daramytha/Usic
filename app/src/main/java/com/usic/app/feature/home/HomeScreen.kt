@@ -2,6 +2,8 @@ package com.usic.app.feature.home
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,18 +27,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberPermissionState
 import com.usic.app.core.components.GlassCard
 import com.usic.app.core.theme.UsicPurple
 import com.usic.app.data.model.Track
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun HomeScreen(
     onOpenPlayer: () -> Unit,
@@ -44,19 +45,37 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val tracks by viewModel.tracks.collectAsState()
+    val context = LocalContext.current
 
-    val audioPermission = rememberPermissionState(
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            Manifest.permission.READ_MEDIA_AUDIO
-        else Manifest.permission.READ_EXTERNAL_STORAGE
-    )
+    // Tentukan izin berdasarkan versi Android
+    val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Manifest.permission.READ_MEDIA_AUDIO
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }
 
-    // Minta izin otomatis sekali saat layar dibuka
-    LaunchedEffect(Unit) { audioPermission.launchPermissionRequest() }
+    // Cek apakah izin sudah diberikan
+    var hasPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        )
+    }
 
-    // Kalau izin sudah ada & database kosong → auto scan
-    LaunchedEffect(audioPermission.status.isGranted) {
-        if (audioPermission.status.isGranted && tracks.isEmpty()) {
+    // Launcher untuk meminta izin
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasPermission = isGranted
+        if (isGranted) {
+            viewModel.scanDevice()
+        }
+    }
+
+    // Minta izin otomatis saat layar dibuka
+    LaunchedEffect(Unit) {
+        if (!hasPermission) {
+            permissionLauncher.launch(permission)
+        } else if (tracks.isEmpty()) {
             viewModel.scanDevice()
         }
     }
@@ -91,8 +110,7 @@ fun HomeScreen(
                 }
             }
 
-            // Perbaikan: Menggunakan audioPermission.status.isGranted
-            if (!audioPermission.status.isGranted) {
+            if (!hasPermission) {
                 item {
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
@@ -107,7 +125,7 @@ fun HomeScreen(
                                 "Beri Izin",
                                 color = UsicPurple,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { audioPermission.launchPermissionRequest() }
+                                modifier = Modifier.clickable { permissionLauncher.launch(permission) }
                             )
                         }
                     }
