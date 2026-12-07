@@ -2,6 +2,7 @@ package com.usic.app.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -12,6 +13,8 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.usic.app.data.model.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -25,16 +28,19 @@ class PlayerController @Inject constructor(
     private val scope = CoroutineScope(Dispatchers.Main)
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
+    private var progressJob: Job? = null
 
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state
 
     fun connect() {
+        if (controller != null) return
         val token = SessionToken(context, ComponentName(context, UsicPlaybackService::class.java))
         controllerFuture = MediaController.Builder(context, token).buildAsync()
         controllerFuture?.addListener({
             controller = controllerFuture?.get()
             attachListener()
+            startProgressLoop()
         }, MoreExecutors.directExecutor())
     }
 
@@ -50,15 +56,20 @@ class PlayerController @Inject constructor(
                 syncCurrent()
             }
         })
-        scope.launch {
+        syncCurrent()
+    }
+
+    private fun startProgressLoop() {
+        progressJob?.cancel()
+        progressJob = scope.launch {
             while (true) {
-                controller?.let {
+                controller?.let { c ->
                     _state.value = _state.value.copy(
-                        positionMs = it.currentPosition,
-                        durationMs = it.duration.coerceAtLeast(0L)
+                        positionMs = c.currentPosition.coerceAtLeast(0L),
+                        durationMs = c.duration.coerceAtLeast(0L)
                     )
                 }
-                kotlinx.coroutines.delay(500)
+                delay(500)
             }
         }
     }
@@ -71,10 +82,12 @@ class PlayerController @Inject constructor(
                 id = item.mediaId,
                 title = item.mediaMetadata.title?.toString() ?: "",
                 artist = item.mediaMetadata.artist?.toString() ?: "",
+                album = item.mediaMetadata.albumTitle?.toString() ?: "",
                 albumArtUrl = item.mediaMetadata.artworkUri?.toString() ?: "",
-                audioUrl = item.localConfiguration?.uri?.toString() ?: "",
+                audioUri = item.localConfiguration?.uri?.toString() ?: "", // Diperbaiki
                 durationMs = c.duration.coerceAtLeast(0L)
-            )
+            ),
+            isPlaying = c.isPlaying
         )
     }
 
@@ -82,12 +95,15 @@ class PlayerController @Inject constructor(
         controller?.let {
             val item = MediaItem.Builder()
                 .setMediaId(track.id)
-                .setUri(track.audioUrl)
+                .setUri(Uri.parse(track.audioUri)) // Diperbaiki: pakai audioUri
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(track.title)
                         .setArtist(track.artist)
-                        .setArtworkUri(android.net.Uri.parse(track.albumArtUrl))
+                        .setAlbumTitle(track.album) // Diperbaiki: tambah album
+                        .setArtworkUri(
+                            if (track.albumArtUrl.isNotBlank()) Uri.parse(track.albumArtUrl) else null
+                        )
                         .build()
                 )
                 .build()
@@ -98,16 +114,19 @@ class PlayerController @Inject constructor(
     }
 
     fun togglePlayPause() {
-        controller?.let {
-            if (it.isPlaying) it.pause() else it.play()
-        }
+        controller?.let { if (it.isPlaying) it.pause() else it.play() }
     }
 
-    fun next() { controller?.seekToNextMediaItem() }
-    fun previous() { controller?.seekToPreviousMediaItem() }
-    fun seekTo(ms: Long) { controller?.seekTo(ms) }
+    fun next() = controller?.seekToNextMediaItem()
+    fun previous() = controller?.seekToPreviousMediaItem()
+    fun seekTo(ms: Long) = controller?.seekTo(ms)
+    fun seekBy(deltaMs: Long) {
+        controller?.let { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0L)) }
+    }
 
     fun release() {
+        progressJob?.cancel()
         controllerFuture?.let { MediaController.releaseFuture(it) }
+        controller = null
     }
 }
