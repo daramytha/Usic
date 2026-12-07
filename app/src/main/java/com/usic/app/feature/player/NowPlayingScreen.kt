@@ -1,22 +1,24 @@
 package com.usic.app.feature.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.material.icons.Icons
+import androidx.material.icons.filled.KeyboardArrowDown
+import androidx.material.icons.filled.MoreHoriz
+import androidx.material.icons.filled.Pause
+import androidx.material.icons.filled.PlayArrow
+import androidx.material.icons.filled.Repeat
+import androidx.material.icons.filled.Shuffle
+import androidx.material.icons.filled.SkipNext
+import androidx.material.icons.filled.SkipPrevious
+import androidx.material3.Icon
+import androidx.material3.IconButton
+import androidx.material3.Slider
+import androidx.material3.SliderDefaults
+import androidx.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,7 +39,7 @@ import com.usic.app.core.theme.UsicPurple
 @Composable
 fun NowPlayingScreen(
     onBack: () -> Unit,
-    onOpenLyrics: () -> Unit,
+    onOpenLyrics: () -> Unit, // 🔥 Parameter ini sekarang digunakan
     viewModel: PlayerViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -52,7 +54,6 @@ fun NowPlayingScreen(
             modifier = Modifier.fillMaxSize().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -75,7 +76,6 @@ fun NowPlayingScreen(
 
             Spacer(Modifier.height(40.dp))
 
-            // Album art
             Box(
                 modifier = Modifier
                     .size(300.dp)
@@ -93,7 +93,6 @@ fun NowPlayingScreen(
 
             Spacer(Modifier.height(32.dp))
 
-            // Info
             Text(
                 text = track?.title ?: "No track",
                 color = Color.White,
@@ -111,7 +110,7 @@ fun NowPlayingScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            // Seek bar
+            // 🔥 SLIDER DIPERBAIKI: Bisa digeser untuk Seek
             Slider(
                 value = state.positionMs.toFloat().coerceIn(0f, state.durationMs.toFloat().coerceAtLeast(1f)),
                 onValueChange = { viewModel.seekTo(it.toLong()) },
@@ -132,7 +131,6 @@ fun NowPlayingScreen(
 
             Spacer(Modifier.weight(1f))
 
-            // Kontrol
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -167,13 +165,14 @@ fun NowPlayingScreen(
 
             Spacer(Modifier.height(24.dp))
 
+            // 🔥 TOMBOL LYRICS DIPERBAIKI: Ditambahkan aksi onClick
             Text(
                 "Lyrics",
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .background(Color.White.copy(alpha = 0.1f), CircleShape)
+                    .clickable { onOpenLyrics() }
+                    .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(24.dp))
                     .padding(horizontal = 24.dp, vertical = 8.dp)
             )
         }
