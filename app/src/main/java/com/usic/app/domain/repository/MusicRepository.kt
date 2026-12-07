@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 interface MusicRepository {
     fun observeTracks(): Flow<List<Track>>
     fun observeLiked(): Flow<List<Track>>
-    suspend fun refreshFromNetwork()
+    fun observeRecentlyPlayed(): Flow<List<Track>>
+    fun search(query: String): Flow<List<Track>>
+    suspend fun scanDevice()
     suspend fun toggleLike(trackId: String, liked: Boolean)
     suspend fun updateLastPlayed(trackId: String)
 }
