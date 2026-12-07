@@ -8,8 +8,9 @@ data class TrackEntity(
     @PrimaryKey val id: String,
     val title: String,
     val artist: String,
+    val album: String,
     val albumArtUrl: String,
-    val audioUrl: String,
+    val audioUri: String,
     val durationMs: Long,
     val isLiked: Boolean = false,
     val lastPlayedAt: Long = 0
