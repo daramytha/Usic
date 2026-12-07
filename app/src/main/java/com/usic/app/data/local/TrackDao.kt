@@ -8,11 +8,18 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TrackDao {
-    @Query("SELECT * FROM tracks ORDER BY lastPlayedAt DESC")
+
+    @Query("SELECT * FROM tracks ORDER BY title ASC")
     fun getAllTracks(): Flow<List<TrackEntity>>
 
-    @Query("SELECT * FROM tracks WHERE isLiked = 1")
+    @Query("SELECT * FROM tracks WHERE isLiked = 1 ORDER BY title ASC")
     fun getLikedTracks(): Flow<List<TrackEntity>>
+
+    @Query("SELECT * FROM tracks ORDER BY lastPlayedAt DESC LIMIT 10")
+    fun getRecentlyPlayed(): Flow<List<TrackEntity>>
+
+    @Query("SELECT * FROM tracks WHERE title LIKE :q OR artist LIKE :q ORDER BY title ASC")
+    fun search(q: String): Flow<List<TrackEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTracks(tracks: List<TrackEntity>)
@@ -22,4 +29,7 @@ interface TrackDao {
 
     @Query("UPDATE tracks SET lastPlayedAt = :timestamp WHERE id = :trackId")
     suspend fun updateLastPlayed(trackId: String, timestamp: Long)
+
+    @Query("DELETE FROM tracks")
+    suspend fun clearAll()
 }
