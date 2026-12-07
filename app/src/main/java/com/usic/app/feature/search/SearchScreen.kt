@@ -45,7 +45,7 @@ import javax.inject.Inject
 class SearchViewModel @Inject constructor(
     private val repository: MusicRepository,
     private val playerController: PlayerController
-) : ViewModel() { // <-- Diperbaiki: Mewarisi ViewModel langsung
+) : ViewModel() {
 
     private val _query = MutableStateFlow("")
     val results: StateFlow<List<Track>> = _query
@@ -56,7 +56,13 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun onQueryChange(q: String) { _query.value = q }
-    fun play(track: Track) = playerController.play(track)
+    
+    // 🔥 FUNGSI PLAY DITAMBAHKAN DI SINI
+    fun play(track: Track) {
+        val currentList = results.value
+        val startIndex = currentList.indexOf(track).coerceAtLeast(0)
+        playerController.playPlaylist(currentList, startIndex)
+    }
 }
 
 @Composable
