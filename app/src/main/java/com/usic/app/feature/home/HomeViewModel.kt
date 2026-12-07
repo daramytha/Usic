@@ -15,13 +15,17 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     getTracks: GetTracksUseCase,
+    private val repository: com.usic.app.domain.repository.MusicRepository,
     private val playerController: PlayerController
 ) : ViewModel() {
 
     val tracks: StateFlow<List<Track>> = getTracks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    fun scanDevice() = viewModelScope.launch { repository.scanDevice() }
+
     fun play(track: Track) = viewModelScope.launch {
+        repository.updateLastPlayed(track.id)
         playerController.play(track)
     }
 }
