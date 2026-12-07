@@ -55,7 +55,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) { audioPermission.launchPermissionRequest() }
 
     // Kalau izin sudah ada & database kosong → auto scan
-    LaunchedEffect(audioPermission.status) {
+    LaunchedEffect(audioPermission.status.isGranted) {
         if (audioPermission.status.isGranted && tracks.isEmpty()) {
             viewModel.scanDevice()
         }
@@ -91,6 +91,7 @@ fun HomeScreen(
                 }
             }
 
+            // Perbaikan: Menggunakan audioPermission.status.isGranted
             if (!audioPermission.status.isGranted) {
                 item {
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
