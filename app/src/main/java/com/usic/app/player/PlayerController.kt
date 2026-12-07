@@ -84,30 +84,33 @@ class PlayerController @Inject constructor(
                 artist = item.mediaMetadata.artist?.toString() ?: "",
                 album = item.mediaMetadata.albumTitle?.toString() ?: "",
                 albumArtUrl = item.mediaMetadata.artworkUri?.toString() ?: "",
-                audioUri = item.localConfiguration?.uri?.toString() ?: "", // Diperbaiki
+                audioUri = item.localConfiguration?.uri?.toString() ?: "",
                 durationMs = c.duration.coerceAtLeast(0L)
             ),
             isPlaying = c.isPlaying
         )
     }
 
-    fun play(track: Track) {
+    // 🔥 FUNGSI BARU: Menerima daftar semua lagu agar Next/Prev jalan
+    fun playPlaylist(tracks: List<Track>, startIndex: Int) {
         controller?.let {
-            val item = MediaItem.Builder()
-                .setMediaId(track.id)
-                .setUri(Uri.parse(track.audioUri)) // Diperbaiki: pakai audioUri
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(track.title)
-                        .setArtist(track.artist)
-                        .setAlbumTitle(track.album) // Diperbaiki: tambah album
-                        .setArtworkUri(
-                            if (track.albumArtUrl.isNotBlank()) Uri.parse(track.albumArtUrl) else null
-                        )
-                        .build()
-                )
-                .build()
-            it.setMediaItem(item)
+            val mediaItems = tracks.map { track ->
+                MediaItem.Builder()
+                    .setMediaId(track.id)
+                    .setUri(Uri.parse(track.audioUri))
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(track.title)
+                            .setArtist(track.artist)
+                            .setAlbumTitle(track.album)
+                            .setArtworkUri(
+                                if (track.albumArtUrl.isNotBlank()) Uri.parse(track.albumArtUrl) else null
+                            )
+                            .build()
+                    )
+                    .build()
+            }
+            it.setMediaItems(mediaItems, startIndex, 0L)
             it.prepare()
             it.play()
         }
@@ -120,9 +123,6 @@ class PlayerController @Inject constructor(
     fun next() = controller?.seekToNextMediaItem()
     fun previous() = controller?.seekToPreviousMediaItem()
     fun seekTo(ms: Long) = controller?.seekTo(ms)
-    fun seekBy(deltaMs: Long) {
-        controller?.let { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0L)) }
-    }
 
     fun release() {
         progressJob?.cancel()
