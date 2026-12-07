@@ -166,4 +166,19 @@ private fun TrackRow(track: Track, onPlay: () -> Unit) {
                 model = track.albumArtUrl.ifBlank { null },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Mod
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(16.dp))
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(track.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(track.artist, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1)
+            }
+            IconButton(
+                onClick = onPlay,
+                modifier = Modifier.background(UsicPurple, CircleShape)
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = Color.White)
+            }
+        }
+    }
+}
