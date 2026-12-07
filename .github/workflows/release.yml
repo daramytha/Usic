@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   release:
-    name: Build & Release APK
+    name: Build Release APK (Debug Signed)
     runs-on: ubuntu-latest
 
     steps:
@@ -26,33 +26,19 @@ jobs:
       - name: 🐘 Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
+      # Buat gradlew bisa dieksekusi
       - name: 🔧 Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # OPSIONAL: kalau kamu pakai keystore, decode dari secret
-      # - name: 🔐 Decode Keystore
-      #   run: |
-      #     echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/usic-release.jks
-      #
-      # - name: 📝 Create keystore.properties
-      #   run: |
-      #     cat > keystore.properties <<EOF
-      #     storeFile=usic-release.jks
-      #     storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-      #     keyAlias=${{ secrets.KEY_ALIAS }}
-      #     keyPassword=${{ secrets.KEY_PASSWORD }}
-      #     EOF
-
+      # Build tanpa perlu keystore manual
       - name: 🏗️ Build Release APK
         run: ./gradlew assembleRelease --stacktrace
 
       - name: ✍️ Rename APK
         run: |
           VERSION=${GITHUB_REF#refs/tags/}
-          mv app/build/outputs/apk/release/app-release-unsigned.apk \
-             app/build/outputs/apk/release/usic-${VERSION}.apk || true
           mv app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/usic-${VERSION}.apk || true
+             app/build/outputs/apk/release/usic-${VERSION}.apk
 
       - name: 🚀 Create GitHub Release
         uses: softprops/action-gh-release@v1
@@ -60,7 +46,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: Usic ${{ github.ref_name }}
           draft: false
-          prerelease: false
+          prerelease: true # Tandai sebagai pre-release karena debug signed
           generate_release_notes: true
           files: |
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/release/usic-*.apk
